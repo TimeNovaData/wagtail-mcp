@@ -1,0 +1,24 @@
+# Gateway API (Envoy Gateway) — migração #0231. Fonte da verdade: cluster.
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: wagtail-mcp-ingress
+  namespace: logbitb2b-wagtail-dev
+  labels:
+    ndt/migracao: '0231'
+spec:
+  parentRefs:
+  - name: gw
+  hostnames:
+  - wagtail-mcp.k8s.novadata.dev
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    backendRefs:
+    - name: wagtail-mcp-service
+      port: 3000
+    timeouts:
+      request: 0s
