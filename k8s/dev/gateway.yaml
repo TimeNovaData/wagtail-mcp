@@ -1,0 +1,62 @@
+# Gateway API (Envoy Gateway) — migração #0231. Fonte da verdade: cluster.
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: gw
+  namespace: logbitb2b-wagtail-dev
+  labels:
+    ndt/migracao: '0231'
+spec:
+  gatewayClassName: envoy-ndt
+  listeners:
+  - name: https-logbitb2b-wagtail-k8s-novadata-dev
+    hostname: logbitb2b-wagtail.k8s.novadata.dev
+    port: 443
+    protocol: HTTPS
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - name: logbitb2b-wagtail-tls
+    allowedRoutes:
+      namespaces:
+        from: Same
+  - name: https-wagtail-mcp-k8s-novadata-dev
+    hostname: wagtail-mcp.k8s.novadata.dev
+    port: 443
+    protocol: HTTPS
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - name: wagtail-mcp-tls
+    allowedRoutes:
+      namespaces:
+        from: Same
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: gw
+  namespace: logbitb2b-wagtail-dev
+  labels:
+    ndt/migracao: '0231'
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: gw
+  proxyProtocol: {}
+  headers:
+    earlyRequestHeaders:
+      set:
+      - name: X-Real-IP
+        value: '%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%'
+    lateResponseHeaders:
+      set:
+      - name: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
+      remove:
+      - server
+  http2:
+    initialStreamWindowSize: 4Mi
+    initialConnectionWindowSize: 16Mi
